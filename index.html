@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<title>Sjömarkens – Leadöversikt</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background:#f6f6f6;
+  padding:20px;
+}
+h1 { margin-bottom:6px; }
+.kpi {
+  font-size:22px;
+  font-weight:bold;
+  margin-bottom:10px;
+}
+button {
+  padding:8px 14px;
+  cursor:pointer;
+  margin-bottom:15px;
+}
+.card {
+  background:#fff;
+  padding:16px;
+  border-radius:6px;
+  margin-bottom:20px;
+}
+table {
+  width:100%;
+  border-collapse:collapse;
+}
+th, td {
+  padding:10px;
+  border-bottom:1px solid #eee;
+  text-align:left;
+}
+.badge {
+  padding:4px 8px;
+  border-radius:4px;
+  font-size:12px;
+  font-weight:bold;
+}
+.ny { background:#d4f4dd; color:#1b6b3a; }
+
+.timer.ok { color:#2e7d32; }
+.timer.warn { color:#f9a825; }
+.timer.urgent {
+  color:#c62828;
+  font-weight:bold;
+  animation: blink 1s infinite;
+}
+@keyframes blink { 50% { opacity:0.3; } }
+
+.clickable {
+  color:#0066cc;
+  cursor:pointer;
+  text-decoration:underline;
+}
+
+/* MODAL */
+.modal {
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.5);
+}
+.modal-content {
+  background:#fff;
+  padding:20px;
+  max-width:500px;
+  margin:10% auto;
+  border-radius:6px;
+}
+.close {
+  float:right;
+  cursor:pointer;
+  font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Sjömarkens – Leadöversikt</h1>
+<div class="kpi">
+  Levererade leads denna månad: <span id="totalCount">0</span>
+</div>
+
+<button onclick="render()">🔄 Uppdatera data</button>
+
+<div class="card">
+<h3>Nya leads</h3>
+<table id="newLeads">
+<tr>
+<th>Lead-ID</th>
+<th>Kommun</th>
+<th>Status</th>
+<th>Tid kvar</th>
+<th>Fördelning</th>
+</tr>
+</table>
+</div>
+
+<div class="card">
+<h3>Skickade leads – senaste 60 dagarna</h3>
+<table id="statsTable">
+<tr><th>Säljare</th><th>Antal leads</th></tr>
+</table>
+<div id="details"></div>
+</div>
+
+<div id="modal" class="modal">
+  <div class="modal-content" id="modalContent"></div>
+</div>
+
+<script>
+/* ================= CONFIG ================= */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzFKdEbjQo_66KaEVDpD2eXvYIorEkfbnNZ4YPC8rOtedoA6RwQ0sb-prSjxozI1Zum/exec';
+
+/* ================= STATE ================= */
+let leads = [];
+let sellers = [];
+
+/* ================= LOAD ================= */
+async function loadLeads() {
+  const res = await fetch(API_URL + '?type=leads', {
+    method: 'GET',
+    mode: 'cors',
+    cache: 'no-store'
+  });
+  leads = await res.json();
+}
+
+async function loadSellers() {
+  const res = await fetch(API_URL + '?type=sellers', {
+    method: 'GET',
+    mode: 'cors',
+    cache: 'no-store'
+  });
+  sellers = await res.json();
+}
+
+/* ================= RENDER ================= */
+async function render() {
+  await loadLeads();
+  await loadSellers();
+  renderLeads();
+  renderStats();
+}
+
+function renderLeads() {
+  const table = document.getElementById('newLeads');
+  table.innerHTML = `
+<tr>
+<th>Lead-ID</th>
+<th>Kommun</th>
+<th>Status</th>
+<th>Tid kvar</th>
+<th>Fördelning</th>
+</tr>`;
+
+  leads
+    .filter(l => l.status !== 'SKICKAD')
+    .forEach(l => {
+      const created = new Date(l.created_at).getTime();
+      const deadline = created + 72 * 3600000;
+      const diff = deadline - Date.now();
+
+      let timerClass = 'ok';
+      if (diff < 0) timerClass = 'urgent';
+      else if (diff < 48 * 3600000) timerClass = 'warn';
+
+      const h = Math.max(0, Math.floor(diff / 3600000));
+      const m = Math.max(0, Math.floor((diff % 3600000) / 60000));
+
+      table.innerHTML += `
+<tr>
+<td class="clickable" onclick="openModal('${l.id}')">${l.id}</td>
+<td>${l.kommun}</td>
+<td><span class="badge ny">NY</span></td>
+<td class="timer ${timerClass}">${diff < 0 ? 'ÖVERTID' : `${h}h ${m}m`}</td>
+<td>
+<select>${sellers.map(s => `<option>${s.name}</option>`).join('')}</select>
+<button onclick="sendLead(this)">Skicka</button>
+</td>
+</tr>`;
+    });
+}
+
+function renderStats() {
+  const table = document.getElementById('statsTable');
+  const details = document.getElementById('details');
+  table.innerHTML = `<tr><th>Säljare</th><th>Antal leads</th></tr>`;
+  details.innerHTML = '';
+
+  let total = 0;
+  sellers.forEach(s => {
+    const count = leads.filter(l => l.status === 'SKICKAD' && l.seller === s.name).length;
+    total += count;
+    table.innerHTML += `
+<tr>
+<td class="clickable" onclick="showDetails('${s.name}')">${s.name}</td>
+<td>${count}</td>
+</tr>`;
+  });
+
+  document.getElementById('totalCount').innerText = total;
+}
+
+function showDetails(name) {
+  const box = document.getElementById('details');
+  const list = leads.filter(l => l.seller === name);
+  if (!list.length) {
+    box.innerHTML = `<strong>${name}</strong>: inga leads`;
+    return;
+  }
+  box.innerHTML =
+    `<strong>${name} – mottagna leads:</strong><ul>` +
+    list.map(l => `<li>${l.id} (${l.kommun})</li>`).join('') +
+    `</ul>`;
+}
+
+/* ================= ACTION ================= */
+async function sendLead(btn) {
+  const row = btn.closest('tr');
+  const lead_id = row.children[0].innerText;
+  const seller = row.querySelector('select').value;
+
+  await fetch(API_URL, {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'assign',
+      lead_id,
+      seller
+    })
+  });
+
+  await render();
+}
+
+/* ================= MODAL ================= */
+function openModal(id) {
+  const l = leads.find(x => x.id == id);
+  if (!l) return;
+
+  document.getElementById('modalContent').innerHTML = `
+<span class="close" onclick="closeModal()">X</span>
+<h3>Leadinformation</h3>
+<p><strong>Kund:</strong> ${l.kundnamn || '-'}</p>
+<p><strong>Adress:</strong> ${l.address || '-'}</p>
+<p><strong>Kommun:</strong> ${l.kommun}</p>
+<p><strong>Kampanj:</strong> ${l.kampanj || '-'}</p>
+<p><strong>Bokare:</strong> ${l.bokare || '-'}</p>
+<p><strong>Besiktningsdatum:</strong> ${l.besiktningsdatum || '-'}</p>
+<p><strong>Kommentar:</strong><br>${l.kommentar || '-'}</p>
+`;
+
+  document.getElementById('modal').style.display = 'block';
+}
+
+function closeModal() {
+  document.getElementById('modal').style.display = 'none';
+}
+
+/* ================= INIT ================= */
+window.onload = () => {
+  render();
+};
+</script>
+
+</body>
+</html>
