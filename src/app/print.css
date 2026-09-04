@@ -1,0 +1,17 @@
+/* Rapportens utskriftsformat. Revisorn läser den på papper eller som PDF. */
+@media print {
+  @page { size: A4; margin: 18mm 14mm; }
+
+  body { background: #fff; color: #000; font-size: 10.5pt; }
+  .topbar, .no-print { display: none !important; }
+  .card { border: none; padding: 0; background: none; }
+
+  /* En avvikelse får aldrig brytas mitt itu — orsak, åtgärd och verifiering
+     hör ihop på samma sida. */
+  .report-row, tr, .gap-row { break-inside: avoid; }
+  thead { display: table-header-group; }
+
+  h2 { break-after: avoid; }
+  a { text-decoration: none; color: #000; }
+  .mono { font-size: 8pt; }
+}

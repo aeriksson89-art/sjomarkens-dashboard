@@ -1,0 +1,108 @@
+/* Freezing Point — bastema.
+   Statusfärgerna bär betydelse och får aldrig återanvändas för dekoration. */
+
+:root {
+  color-scheme: light dark;
+
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --border: #dfe3e8;
+  --text: #16191d;
+  --text-dim: #5b636d;
+
+  --ok: #1c7c54;
+  --ok-bg: #e8f4ee;
+  --warning: #a86400;
+  --warning-bg: #fbf1e0;
+  --alarm: #b3341f;
+  --alarm-bg: #fbe9e5;
+  --critical: #7a1220;
+  --critical-bg: #f7e2e5;
+  --silent: #44484f;
+  --silent-bg: #eceef1;
+  --defrost: #1f5f8b;
+  --defrost-bg: #e6f0f7;
+
+  --radius: 8px;
+  --gap: 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101317;
+    --surface: #181c21;
+    --border: #2b3138;
+    --text: #eceef1;
+    --text-dim: #98a0aa;
+
+    --ok: #58c08d;      --ok-bg: #12281e;
+    --warning: #e0a24a; --warning-bg: #2c2214;
+    --alarm: #ef7a63;   --alarm-bg: #2e1712;
+    --critical: #f2607a;--critical-bg: #2e1017;
+    --silent: #9aa2ac;  --silent-bg: #22262b;
+    --defrost: #6aaed6; --defrost-bg: #12232e;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+a { color: inherit; }
+
+.shell { display: grid; grid-template-columns: 1fr 320px; gap: var(--gap); padding: var(--gap); align-items: start; }
+@media (max-width: 900px) { .shell { grid-template-columns: 1fr; } }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--gap); padding: 12px var(--gap);
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.topbar nav { display: flex; gap: 16px; }
+.topbar a { text-decoration: none; color: var(--text-dim); }
+.topbar a:hover { color: var(--text); }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--gap); }
+
+h1 { font-size: 20px; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 0 0 12px; }
+h3 { font-size: 14px; margin: 0 0 8px; color: var(--text-dim); font-weight: 600; }
+
+.zone { margin-bottom: 24px; }
+.unit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+
+.unit-card { display: block; text-decoration: none; background: var(--surface); border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius); padding: 12px; }
+.unit-card .code { font-size: 12px; color: var(--text-dim); }
+.unit-card .name { font-weight: 600; margin: 2px 0 6px; }
+.unit-card .temp { font-size: 26px; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+.unit-card .temp.stale { color: var(--text-dim); }
+
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.s-ok       { color: var(--ok);       background: var(--ok-bg);       border-left-color: var(--ok); }
+.s-warning  { color: var(--warning);  background: var(--warning-bg);  border-left-color: var(--warning); }
+.s-alarm    { color: var(--alarm);    background: var(--alarm-bg);    border-left-color: var(--alarm); }
+.s-critical { color: var(--critical); background: var(--critical-bg); border-left-color: var(--critical); }
+.s-silent   { color: var(--silent);   background: var(--silent-bg);   border-left-color: var(--silent); }
+.s-defrost  { color: var(--defrost);  background: var(--defrost-bg);  border-left-color: var(--defrost); }
+.s-not_live { color: var(--text-dim); background: var(--silent-bg);   border-left-color: var(--border); }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: var(--gap); }
+.tabs a { padding: 8px 14px; text-decoration: none; color: var(--text-dim); border-bottom: 2px solid transparent; }
+.tabs a[aria-current='page'] { color: var(--text); border-bottom-color: var(--text); }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 600; color: var(--text-dim); padding: 6px 8px; border-bottom: 1px solid var(--border); }
+td { padding: 6px 8px; border-bottom: 1px solid var(--border); }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.feed-item { border-left: 3px solid var(--border); padding: 8px 12px; margin-bottom: 8px; background: var(--surface); }
+.feed-item .when { font-size: 12px; color: var(--text-dim); }
+
+.dim { color: var(--text-dim); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; }
+.scroll-x { overflow-x: auto; }
