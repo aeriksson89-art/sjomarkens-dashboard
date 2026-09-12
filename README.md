@@ -40,6 +40,22 @@ supabase db reset                 # kör migrationer + seed
 npm run dev
 ```
 
+### Innan inloggningen finns
+
+Alla RLS-policyer bygger på `auth.uid()`. Utan inloggad användare returnerar
+varje fråga tom lista, och gränssnittet ser trasigt ut fast det fungerar.
+Sätt `FP_DEV_NO_AUTH=1` i `.env.local` under utvecklingen: `supabaseServer()`
+läser då med `service_role` förbi RLS.
+
+Flaggan kastar ett fel i en produktionsbyggnad. Behörighetsmodellen är inte
+avstängd, den är bara inte tillämpad än, och skillnaden får inte hinna suddas
+ut.
+
+Två saker fungerar inte utan en riktig användare, och det är avsiktligt:
+kvittens registreras utan `ack_by`, och en arbetsorder kan inte sättas till
+`verified` — triggern kräver en verifierande person, och den som utförde
+arbetet får inte vara samma.
+
 ```bash
 npm test          # detektorer och larmmotor, utan databas
 npm run typecheck
